@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block titulo %}Alumnos{% endblock %}
+{% block contenido %}
+<div class="fila" style="justify-content:space-between"><div><h1>Alumnos registrados</h1><p class="sub" style="margin:0">{{ alumnos|length }} en total</p></div>
+  <a class="btn" href="{{ url_for('registrar') }}">+ Registrar alumno</a></div>
+<div class="card">
+{% if alumnos %}<table><tr><th>Alumno</th><th>Grupo</th><th>Muestras</th><th>Clases asistidas</th><th>Última asistencia</th><th>Registro</th><th></th></tr>
+  {% for a in alumnos %}<tr>
+    <td><a href="{{ url_for('alumno', nombre=a.nombre) }}">{{ a.nombre|nombre }}</a></td><td>{{ a.grupo }}</td>
+    <td>{% if a.muestras < 20 %}<span class="badge err" title="Pocas muestras: vuelve a registrarlo">{{ a.muestras }}</span>{% else %}<span class="badge ok">{{ a.muestras }}</span>{% endif %}</td>
+    <td>{{ a.clases }}</td><td>{{ a.ultima or '—' }}</td><td>{{ (a.fecha_registro or '—')[:10] }}</td>
+    <td class="acciones"><form method="post" action="{{ url_for('eliminar_alumno', nombre=a.nombre) }}" onsubmit="return confirm('¿Eliminar a {{ a.nombre|nombre }} y sus fotos?')"><button class="btn peligro mini">Eliminar</button></form></td>
+  </tr>{% endfor %}</table>
+{% else %}<div class="vacio">No hay alumnos registrados todavía.</div>{% endif %}
+</div>
+{% endblock %}

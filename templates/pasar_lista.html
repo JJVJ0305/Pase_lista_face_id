@@ -1,0 +1,168 @@
+{% extends "base.html" %}{% block titulo %}Pasar lista{% endblock %}
+{% block contenido %}
+<h1>Pasar lista</h1><p class="sub">Grupo {{ grupo }} · marca a cada alumno; los que reconoce la cámara aparecen solos</p>
+<form method="get" class="filtros" id="filtros">
+  <div><label>Fecha</label><input type="date" name="fecha" value="{{ fecha }}" onchange="this.form.submit()"></div>
+  <div><label>Clase</label><select name="clase" onchange="this.form.submit()">
+    {% for c in clases %}<option value="{{ c.inicio }}" {{ 'selected' if clase and clase.inicio == c.inicio }}>{{ c.inicio }}-{{ c.fin }} · {{ c.materia }}</option>{% endfor %}</select></div>
+</form>
+{% if not clase %}
+  <div class="msg error">Ese día no hay clases en el horario del grupo {{ grupo }}. Elige otra fecha.</div>
+{% else %}
+<div class="card" style="margin-bottom:16px"><p class="clase"><b>{{ clase.materia }}</b><span>{{ clase.inicio }} - {{ clase.fin }} · {{ clase.docente }}</span></p></div>
+<div class="reco">
+  <div class="card">
+    <div class="cam-top"><h2 style="margin:0">Reconocimiento facial</h2><span class="badge" id="cam-badge">Cámara apagada</span></div>
+    <div class="visor" id="visor"><video id="video" autoplay playsinline muted></video><canvas id="overlay"></canvas>
+      <div class="apagada" id="apagada">La cámara está apagada</div></div>
+    <div class="fila" style="margin:14px 0 0"><button class="btn" id="cam-btn" {{ '' if es_hoy else 'disabled' }}>Activar cámara</button>
+      <span class="sub" id="cam-msg" style="margin:0;font-size:13px">{{ 'Los alumnos que se reconozcan se marcan solos.' if es_hoy else 'La cámara solo funciona con la fecha de hoy.' }}</span></div>
+  </div>
+  <div class="card"><h2>Reconocidos ahora</h2>
+    <ul class="feed" id="feed"><li class="vacio" id="feed-vacio">Aún no se reconoce a nadie.</li></ul></div>
+</div>
+<div class="contadores">
+  <div class="card stat"><div class="n" style="color:var(--ok)" id="c-p">0</div><div class="l">Presentes</div></div>
+  <div class="card stat"><div class="n" style="color:#b07a00" id="c-r">0</div><div class="l">Retardos</div></div>
+  <div class="card stat"><div class="n" style="color:var(--err)" id="c-f">0</div><div class="l">Faltas</div></div>
+  <div class="card stat" style="display:flex;align-items:center"><button class="btn sec" id="todos">Marcar todos presentes</button></div>
+</div>
+<div class="card"><div class="scroll"><table><tr><th>Alumno</th><th>Registro</th><th style="text-align:right">Asistencia</th></tr><tbody id="filas"></tbody></table></div>
+  <p class="sub" style="margin:10px 0 0;font-size:12px">La lista se actualiza sola cada pocos segundos. “Falta” quita el registro del alumno en esta clase.</p></div>
+<script>
+const FECHA = {{ fecha|tojson }}, CLASE = {{ clase.inicio|tojson }};
+let lista = {{ lista|tojson }};
+const filas = document.getElementById("filas");
+const esPresente = e => e === "asistencia" || e === "manual";
+const ETIQ = { asistencia: "Cámara", manual: "Manual", retardo: "Retardo" };
+
+function pintar() {
+  filas.innerHTML = "";
+  let p = 0, r = 0, f = 0;
+  for (const a of lista) {
+    if (esPresente(a.estado)) p++; else if (a.estado === "retardo") r++; else f++;
+    const tr = document.createElement("tr");
+    const reg = a.estado ? `${ETIQ[a.estado] || a.estado} · ${a.hora}` : "—";
+    tr.innerHTML = `<td></td><td style="color:var(--mut)">${reg}</td><td style="text-align:right"><div class="seg">
+      <button data-e="presente" class="${esPresente(a.estado) ? "on-p" : ""}">Presente</button>
+      <button data-e="retardo" class="${a.estado === "retardo" ? "on-r" : ""}">Retardo</button>
+      <button data-e="falta" class="${!a.estado ? "on-f" : ""}">Falta</button></div></td>`;
+    tr.firstChild.textContent = a.titulo;
+    tr.querySelectorAll("button").forEach(b => b.onclick = () => enviar([a.nombre], b.dataset.e));
+    filas.appendChild(tr);
+  }
+  document.getElementById("c-p").textContent = p;
+  document.getElementById("c-r").textContent = r;
+  document.getElementById("c-f").textContent = f;
+  if (!lista.length) filas.innerHTML = '<tr><td colspan="3" class="vacio">No hay alumnos registrados en este grupo.</td></tr>';
+}
+
+async function enviar(nombres, estado) {
+  const r = await fetch("/api/pasar-lista", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ fecha: FECHA, clase: CLASE, estado, nombres }) });
+  if (r.ok) { lista = (await r.json()).lista; pintar(); }
+}
+
+document.getElementById("todos").onclick = () => {
+  const sin = lista.filter(a => !a.estado).map(a => a.nombre);
+  if (sin.length && confirm(`¿Marcar presentes a los ${sin.length} alumnos sin registro?`)) enviar(sin, "presente");
+};
+
+async function refrescar() {
+  if (document.hidden) return;
+  try {
+    const r = await fetch(`/api/lista?fecha=${FECHA}&clase=${CLASE}`);
+    if (r.ok) { lista = (await r.json()).lista; pintar(); }
+  } catch (e) {}
+}
+pintar();
+setInterval(refrescar, 4000);
+/* ---- Reconocimiento facial con la cámara del navegador ---- */
+const ES_HOY = {{ es_hoy|tojson }};
+const video = document.getElementById("video"), overlay = document.getElementById("overlay"), visor = document.getElementById("visor");
+const camBtn = document.getElementById("cam-btn"), camBadge = document.getElementById("cam-badge"), camMsg = document.getElementById("cam-msg");
+const apagada = document.getElementById("apagada"), feed = document.getElementById("feed");
+const captura = document.createElement("canvas");
+const pausa = ms => new Promise(r => setTimeout(r, ms));
+let stream = null, camActiva = false;
+
+async function activarCamara() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+  } catch (e) {
+    camMsg.textContent = "No se pudo acceder a la cámara. Permite el acceso en el navegador y abre http://localhost:5050.";
+    return;
+  }
+  video.srcObject = stream;
+  await new Promise(r => video.onloadedmetadata = r);
+  visor.style.aspectRatio = `${video.videoWidth} / ${video.videoHeight}`;
+  apagada.style.display = "none";
+  camActiva = true; camBtn.textContent = "Detener cámara"; camBtn.classList.add("sec");
+  camBadge.textContent = "Reconociendo…"; camBadge.className = "badge ok";
+  camMsg.textContent = "Mira a la cámara de frente y con buena luz.";
+  bucleReconocimiento();
+}
+
+function detenerCamara() {
+  camActiva = false;
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null; video.srcObject = null;
+  overlay.getContext("2d").clearRect(0, 0, overlay.width, overlay.height);
+  apagada.style.display = "grid";
+  camBtn.textContent = "Activar cámara"; camBtn.classList.remove("sec");
+  camBadge.textContent = "Cámara apagada"; camBadge.className = "badge";
+}
+
+camBtn.onclick = () => camActiva ? detenerCamara() : activarCamara();
+
+async function bucleReconocimiento() {
+  while (camActiva) {
+    try { await reconocerCuadro(); } catch (e) { camMsg.textContent = "Error de conexión con el servidor."; }
+    await pausa(350);
+  }
+}
+
+async function reconocerCuadro() {
+  if (!video.videoWidth) return;
+  captura.width = 640; captura.height = Math.round(640 * video.videoHeight / video.videoWidth);
+  captura.getContext("2d").drawImage(video, 0, 0, captura.width, captura.height);
+  const resp = await fetch("/api/reconocer", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ fecha: FECHA, clase: CLASE, imagen: captura.toDataURL("image/jpeg", 0.7) }) });
+  if (resp.status === 401) { location.reload(); return; }
+  const d = await resp.json();
+  if (!d.ok) { camMsg.textContent = d.mensaje; dibujar({ caras: [], ancho: captura.width, alto: captura.height }); return; }
+  dibujar(d);
+  if (d.lista) { lista = d.lista; pintar(); }
+  d.eventos.forEach(agregarEvento);
+  if (!d.caras.length) camMsg.textContent = "No veo ningún rostro: acércate y mira de frente.";
+  else camMsg.textContent = "Reconociendo…";
+}
+
+function dibujar(d) {
+  overlay.width = d.ancho; overlay.height = d.alto;
+  const c = overlay.getContext("2d");
+  c.clearRect(0, 0, d.ancho, d.alto);
+  c.lineWidth = 3; c.font = "bold 18px sans-serif";
+  for (const f of d.caras) {
+    const x = d.ancho - (f.x + f.w);               // el video se ve en espejo
+    const color = !f.conocido ? "#e0445a" : f.estado ? "#10b981" : "#f59e0b";
+    c.strokeStyle = color; c.strokeRect(x, f.y, f.w, f.h);
+    let texto = !f.conocido ? "Desconocido" : f.estado ? `${f.nombre} · ${f.estado}` : `${f.nombre} (${f.progreso}/${f.total})`;
+    const ancho = c.measureText(texto).width + 12;
+    c.fillStyle = color; c.fillRect(x, Math.max(f.y - 26, 0), ancho, 26);
+    c.fillStyle = "#fff"; c.fillText(texto, x + 6, Math.max(f.y - 7, 19));
+  }
+}
+
+function agregarEvento(e) {
+  const v = document.getElementById("feed-vacio"); if (v) v.remove();
+  const li = document.createElement("li");
+  const clase = e.estado === "retardo" ? "warn" : e.estado === "asistencia" ? "ok" : "";
+  li.innerHTML = `<span class="nom"></span><span class="badge ${clase}">${e.estado === "asistencia" ? "Presente" : e.estado.charAt(0).toUpperCase() + e.estado.slice(1)}</span><span class="hr">${e.hora}</span>`;
+  li.querySelector(".nom").textContent = e.titulo;
+  feed.prepend(li);
+}
+window.addEventListener("beforeunload", detenerCamara);
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block titulo %}Horario{% endblock %}
+{% block contenido %}
+<h1>Horario del grupo {{ grupo }}</h1><p class="sub">{{ carrera }}</p>
+<div class="card scroll"><table class="horario">
+  <tr><th>Hora</th>{% for d in dias %}<th class="{{ 'hoy' if loop.index0 == dia_hoy }}">{{ d }}</th>{% endfor %}</tr>
+  {% for rango, fila in tabla %}<tr><td>{{ rango }}</td>
+    {% for m in fila %}<td class="{{ 'ahora' if m and m == actual and loop.index0 == dia_hoy else ('hoy' if loop.index0 == dia_hoy) }}">{{ m or '' }}</td>{% endfor %}</tr>{% endfor %}
+</table></div>
+<div class="card" style="margin-top:16px"><h2>Docentes</h2>
+  <table><tr><th>Materia</th><th>Docente</th></tr>{% for m, d in docentes %}<tr><td>{{ m }}</td><td>{{ d }}</td></tr>{% endfor %}</table></div>
+{% endblock %}

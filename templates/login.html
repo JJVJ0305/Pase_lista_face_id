@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block titulo %}Acceso{% endblock %}
+{% block contenido %}
+<form class="login card" method="post">
+  <h1>Pase de Lista</h1><p class="sub" style="text-align:center">Ingresa la contraseña</p>
+  <input type="password" name="password" placeholder="Contraseña" autofocus required>
+  <button class="btn" type="submit">Entrar</button>
+</form>
+{% endblock %}

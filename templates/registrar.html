@@ -1,0 +1,49 @@
+{% extends "base.html" %}{% block titulo %}Registrar alumno{% endblock %}
+{% block contenido %}
+<h1>Registrar alumno</h1><p class="sub">Se toman {{ total }} fotos automáticamente. Sigue las instrucciones en pantalla.</p>
+<div class="card">
+  <div class="fila"><input id="nombre" placeholder="Nombre y apellido" size="34" autocomplete="off">
+    <select id="grupo">{% for g in grupos %}<option value="{{ g }}" {{ 'selected' if g == grupo }}>Grupo {{ g }}</option>{% endfor %}</select>
+    <button class="btn" id="iniciar">Iniciar captura</button></div>
+  <video id="video" autoplay playsinline muted></video>
+  <div class="progreso"><div id="barra"></div></div>
+  <div id="estado">Escribe el nombre y presiona “Iniciar captura”.</div>
+  <canvas id="canvas" style="display:none"></canvas>
+</div>
+<script>
+const TOTAL = {{ total }}, INTERVALO = {{ intervalo }};
+const INSTR = ["Mira de frente", "Gira un poco a la izquierda", "Gira un poco a la derecha", "Mira de frente y sonríe"];
+const video = document.getElementById("video"), canvas = document.getElementById("canvas");
+const estado = document.getElementById("estado"), barra = document.getElementById("barra"), boton = document.getElementById("iniciar");
+const pausa = ms => new Promise(r => setTimeout(r, ms));
+
+navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } })
+  .then(s => { video.srcObject = s; })
+  .catch(() => { estado.textContent = "No se pudo acceder a la cámara. Permite el acceso en el navegador (usa http://localhost:5050)."; boton.disabled = true; });
+
+boton.onclick = async () => {
+  const nombre = document.getElementById("nombre").value.trim();
+  if (!nombre) { estado.textContent = "Escribe el nombre del alumno."; return; }
+  boton.disabled = true;
+  let guardadas = 0, fallos = 0;
+  while (guardadas < TOTAL && fallos < 40) {
+    canvas.width = video.videoWidth || 640; canvas.height = video.videoHeight || 480;
+    canvas.getContext("2d").drawImage(video, 0, 0);
+    let r;
+    try {
+      r = await (await fetch("/api/muestra", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nombre, imagen: canvas.toDataURL("image/jpeg", 0.85) }) })).json();
+    } catch (e) { estado.textContent = "Error de conexión con el servidor."; boton.disabled = false; return; }
+    if (r.ok) { guardadas++; fallos = 0; estado.textContent = INSTR[Math.min(Math.floor(guardadas * INSTR.length / TOTAL), INSTR.length - 1)] + `  (${guardadas}/${TOTAL})`; }
+    else { fallos++; estado.textContent = r.mensaje; if (r.mensaje && r.mensaje.startsWith("Nombre")) { boton.disabled = false; return; } }
+    barra.style.width = (100 * guardadas / TOTAL) + "%";
+    await pausa(INTERVALO);
+  }
+  if (guardadas > 0) {
+    await fetch("/api/finalizar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nombre, grupo: document.getElementById("grupo").value }) });
+    estado.textContent = `Listo: ${guardadas} muestras guardadas para ${nombre}. Reinicia el reconocimiento para que lo incluya.`;
+  } else { estado.textContent = "No se pudo capturar ningún rostro. Mejora la luz y mira de frente."; }
+  boton.disabled = false;
+};
+</script>
+{% endblock %}

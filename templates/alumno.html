@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% from "_macros.html" import estado %}{% block titulo %}{{ a.nombre|nombre }}{% endblock %}
+{% block contenido %}
+<p class="sub"><a href="{{ url_for('alumnos') }}">← Alumnos</a></p>
+<h1>{{ a.nombre|nombre }}</h1><p class="sub">Grupo {{ a.grupo }} · registrado el {{ (a.fecha_registro or '—')[:10] }} · {{ a.muestras }} muestras de rostro</p>
+{% if resumen %}<div class="grid g4" style="margin-bottom:16px">
+  <div class="card stat"><div class="n">{{ resumen.asistencias + resumen.retardos }}</div><div class="l">Clases asistidas (30 días)</div></div>
+  <div class="card stat"><div class="n">{{ resumen.retardos }}</div><div class="l">Retardos</div></div>
+  <div class="card stat"><div class="n" style="color:var(--err)">{{ resumen.faltas }}</div><div class="l">Faltas</div></div>
+  <div class="card stat"><div class="n">{{ '—' if resumen.porcentaje is none else resumen.porcentaje ~ '%' }}</div><div class="l">Asistencia (30 días)</div></div>
+</div>{% endif %}
+<div class="card"><h2>Historial</h2>
+  {% if historial %}<div class="scroll"><table><tr><th>Fecha</th><th>Hora</th><th>Materia</th><th>Estado</th><th></th></tr>
+    {% for r in historial %}<tr><td>{{ r.fecha_hora[:10] }}</td><td>{{ r.fecha_hora[11:16] }}</td><td>{{ r.materia }}</td><td>{{ estado(r.estado) }}</td>
+    <td class="acciones"><form method="post" action="{{ url_for('eliminar_registro', registro_id=r.id) }}"><button class="btn peligro mini">Quitar</button></form></td></tr>{% endfor %}</table></div>
+  {% else %}<div class="vacio">Sin asistencias registradas.</div>{% endif %}
+</div>
+{% endblock %}

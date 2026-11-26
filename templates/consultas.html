@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% from "_macros.html" import estado %}{% block titulo %}Consultas{% endblock %}
+{% block contenido %}
+<h1>Consultas</h1><p class="sub">Asistencia por grupo, materia y fechas</p>
+<form method="get" class="filtros">
+  <div><label>Grupo</label><select name="grupo">{% for g in grupos %}<option value="{{ g }}" {{ 'selected' if g == grupo }}>{{ g }}</option>{% endfor %}</select></div>
+  <div><label>Materia</label><select name="materia"><option value="">Todas</option>{% for m in materias %}<option value="{{ m }}" {{ 'selected' if m == materia }}>{{ m }}</option>{% endfor %}</select></div>
+  <div><label>Desde</label><input type="date" name="desde" value="{{ desde }}"></div>
+  <div><label>Hasta</label><input type="date" name="hasta" value="{{ hasta }}"></div>
+  <button class="btn">Consultar</button>
+  <a class="btn sec" href="{{ url_for('exportar', grupo=grupo, materia=materia, desde=desde, hasta=hasta) }}">Exportar CSV</a>
+</form>
+<div class="card"><h2>Resumen por alumno</h2>
+  {% if resumen %}<div class="scroll"><table><tr><th>Alumno</th><th>Asistencias</th><th>Retardos</th><th>Faltas</th><th>Clases programadas</th><th>% asistencia</th></tr>
+    {% for r in resumen %}<tr><td><a href="{{ url_for('alumno', nombre=r.nombre) }}">{{ r.nombre|nombre }}</a></td><td>{{ r.asistencias }}</td><td>{{ r.retardos }}</td><td>{{ r.faltas }}</td><td>{{ r.programadas }}</td>
+      <td>{% if r.porcentaje is none %}—{% else %}<span class="pct {{ 'ok' if r.porcentaje >= 80 else ('warn' if r.porcentaje >= 60 else 'err') }}">{{ r.porcentaje }}%</span>{% endif %}</td></tr>{% endfor %}</table></div>
+  <p class="sub" style="margin:10px 0 0;font-size:12px">El porcentaje se calcula con las clases programadas en el rango (hasta hoy). No considera días festivos ni suspensiones, y cuenta los retardos como asistencia.</p>
+  {% else %}<div class="vacio">No hay alumnos en este grupo.</div>{% endif %}</div>
+<div class="card" style="margin-top:16px"><h2>Registros ({{ registros|length }})</h2>
+  {% if registros %}<div class="scroll"><table><tr><th>Fecha</th><th>Hora</th><th>Alumno</th><th>Materia</th><th>Bloque</th><th>Estado</th></tr>
+    {% for r in registros %}<tr><td>{{ r.fecha_hora[:10] }}</td><td>{{ r.fecha_hora[11:16] }}</td><td>{{ r.nombre|nombre }}</td><td>{{ r.materia }}</td><td>{{ r.bloque or '—' }}</td><td>{{ estado(r.estado) }}</td></tr>{% endfor %}</table></div>
+  {% else %}<div class="vacio">Sin registros con estos filtros.</div>{% endif %}</div>
+{% endblock %}

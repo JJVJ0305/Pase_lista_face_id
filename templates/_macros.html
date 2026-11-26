@@ -1,0 +1,6 @@
+{% macro estado(e) -%}
+{%- if e == 'asistencia' %}<span class="badge ok">Asistencia</span>
+{%- elif e == 'retardo' %}<span class="badge warn">Retardo</span>
+{%- elif e == 'manual' %}<span class="badge">Manual</span>
+{%- else %}<span class="badge err">{{ e|capitalize }}</span>{% endif -%}
+{%- endmacro %}

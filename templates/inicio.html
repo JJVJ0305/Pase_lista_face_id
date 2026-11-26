@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% from "_macros.html" import estado %}{% block titulo %}Panel{% endblock %}
+{% block contenido %}
+<h1>Panel</h1><p class="sub">Grupo {{ grupo }} · {{ hoy }}</p>
+<div class="card hero">
+  {% if clase %}<div><div class="et">Clase en curso</div><div class="mat">{{ clase.materia }}</div><div class="det">{{ clase.inicio }} - {{ clase.fin }} · {{ clase.docente }}</div></div>
+  <a class="btn" href="{{ url_for('pasar_lista') }}">Pasar lista ahora →</a>
+  {% else %}<div><div class="et">Sin clase en este momento</div><div class="mat">Todo tranquilo por ahora</div><div class="det">Los registros fuera de horario se guardan como “Fuera de horario”.</div></div>
+  <a class="btn" href="{{ url_for('pasar_lista') }}">Pasar lista de otra clase →</a>{% endif %}
+</div>
+<div class="grid g4" style="margin-bottom:16px">
+  <div class="card stat"><div class="n">{{ total }}</div><div class="l">Alumnos del grupo</div></div>
+  <div class="card stat"><div class="n" style="color:var(--ok)">{{ presentes|length }}</div><div class="l">Presentes en la clase actual</div></div>
+  <div class="card stat"><div class="n" style="color:var(--err)">{{ ausentes|length }}</div><div class="l">Sin asistencia en la clase actual</div></div>
+  <div class="card stat"><div class="n">{{ porcentaje }}%</div><div class="l">Asistencia en la clase actual</div></div>
+</div>
+<div class="grid g2">
+  <div class="card"><h2>Registros de hoy</h2>
+    {% if registros %}<div class="scroll"><table><tr><th>Hora</th><th>Alumno</th><th>Materia</th><th>Estado</th></tr>
+      {% for r in registros %}<tr><td>{{ r.fecha_hora[11:16] }}</td><td>{{ r.nombre|nombre }}</td><td>{{ r.materia }}</td><td>{{ estado(r.estado) }}</td></tr>{% endfor %}</table></div>
+    {% else %}<div class="vacio">Aún no hay asistencias hoy.</div>{% endif %}</div>
+  <div class="card"><h2>Sin asistencia en la clase actual</h2>
+    {% if not clase %}<div class="vacio">No hay una clase en curso.</div>
+    {% elif ausentes %}<table>{% for n in ausentes %}<tr><td><a href="{{ url_for('alumno', nombre=n) }}">{{ n|nombre }}</a></td><td style="text-align:right"><span class="badge err">Ausente</span></td></tr>{% endfor %}</table>
+    {% else %}<div class="vacio">Todos los alumnos ya tienen asistencia en esta clase.</div>{% endif %}</div>
+</div>
+<div class="card" style="margin-top:16px"><h2>Alumnos con registro, últimos 7 días</h2>
+  <div class="barra">{% for f, v in grafica %}
+    <div class="col"><span class="v">{{ v }}</span><div class="b" style="height:{{ (v / maximo * 100)|round }}%"></div><span>{{ f[5:] }}</span></div>{% endfor %}</div>
+</div>
+{% endblock %}
