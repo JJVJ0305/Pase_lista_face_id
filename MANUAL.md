@@ -333,37 +333,5 @@ Se crean solos al usar el sistema (y **no** se suben a GitHub): `dataset/`, `asi
 
 ---
 
-## 11. Guion para la exposición
-
-Duración sugerida: **10 a 12 minutos**.
-
-| Tiempo | Qué hacer |
-|---|---|
-| 0:00 – 1:30 | **Problema:** pasar lista en papel quita tiempo y se presta a trampa. **Solución:** que la cámara lo haga |
-| 1:30 – 4:00 | **Cómo funciona:** muestra el diagrama de la sección 2. Explica el flujo: detectar → normalizar → LBPH → umbral → guardar |
-| 4:00 – 5:30 | **Hardware y datos:** la UNO Q, LEDs y SQLite |
-| 5:30 – 9:00 | **🎥 Demo en vivo:** (1) registrar a un compañero, (2) reiniciar el reconocimiento, (3) mostrar el LED verde y la asistencia en el dashboard |
-| 9:00 – 10:30 | **Retos y límites:** luz, umbral, la foto que engaña al sistema, privacidad |
-| 10:30 – 12:00 | **Preguntas** |
-
-**Lista para antes de exponer:**
-
-- [ ] Todo instalado y probado **el día anterior**
-- [ ] Cámara con permisos, buena luz en el salón
-- [ ] Placa conectada al mismo WiFi y `PLACA_URL` actualizada (la IP puede cambiar entre redes)
-- [ ] Al menos un alumno ya registrado por si falla el registro en vivo
-- [ ] Un video corto de respaldo de la demo
-- [ ] Contraseña del dashboard cambiada
-
-**Preguntas que te pueden hacer:**
-
-- *¿Por qué LBPH y no una red neuronal?* Es ligero, no necesita GPU y se entrena en segundos con pocas fotos.
-- *¿Qué significa la confianza?* Es la distancia entre la cara vista y la guardada: entre más baja, más parecidas.
-- *¿Por qué 5 frames seguidos?* Para evitar falsos positivos de un solo cuadro.
-- *¿Se puede engañar con una foto?* Sí, es una limitación conocida.
-- *¿Por qué no subieron las fotos a GitHub?* Son datos personales y requieren consentimiento.
-
----
-
 **Autor(es):** _(Abraham Eduardo Arizmendi Najera, Jose de Jesus Villegas Jimenez, David Alvarez Zamora, Luis Antonio Ortega Nava)_
 **Materia / Grupo:** _(Automatizacion de procesos e industria 4.0 3701)_
