@@ -365,5 +365,5 @@ Duración sugerida: **10 a 12 minutos**.
 
 ---
 
-**Autor(es):** _(pon aquí tu nombre y el de tu equipo)_
-**Materia / Grupo:** _(pon aquí la materia y el grupo)_
+**Autor(es):** _(Abraham Eduardo Arizmendi Najera, Jose de Jesus Villegas Jimenez, David Alvarez Zamora, Luis Antonio Ortega Nava)_
+**Materia / Grupo:** _(Automatizacion de procesos e industria 4.0 3701)_
